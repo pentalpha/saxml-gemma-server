@@ -1,0 +1,6 @@
+*.pyc
+docs/create_help.txt
+.env
+env.sh
+kaggle.json
+logs/*

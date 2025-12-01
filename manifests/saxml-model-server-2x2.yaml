@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sax-model-server-v5e-2x2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gemma-server
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: gemma-server
+        ai.gke.io/model: gemma-7b-it
+        ai.gke.io/inference-server: saxml
+        examples.ai.gke.io/source: user-guide
+    spec:
+      nodeSelector:
+        cloud.google.com/gke-tpu-topology: 2x2
+        cloud.google.com/gke-tpu-accelerator: tpu-v5-lite-podslice
+      hostNetwork: false
+      restartPolicy: Always
+      containers:
+      - name: inference-server
+        # CHANGE: 'nightly' exists and is recent (2024-06-18).
+        image: us-docker.pkg.dev/cloud-tpu-images/inference/sax-model-server:nightly
+        args:
+        - "--jax_platforms=tpu"
+        - "--platform_chip=tpuv5e"
+        - "--platform_topology=2x2"
+        - "--port=10001"
+        - "--sax_cell=/sax/test"
+        ports:
+        - containerPort: 10001
+        securityContext:
+          # REQUIRED: Must be false for GKE TPU v5e to use the Device Plugin correctly
+          privileged: false
+          # REQUIRED: Allows JAX to lock memory for DMA
+          capabilities:
+            add: ["IPC_LOCK"]
+        env:
+        - name: SAX_ROOT
+          value: "gs://poc-mj-474517-admin-bucket/sax-root"
+        resources:
+          requests:
+            google.com/tpu: 4
+          limits:
+            google.com/tpu: 4
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: dshm
+      volumes:
+      - name: dshm
+        emptyDir:
+          medium: Memory

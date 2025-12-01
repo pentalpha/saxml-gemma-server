@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sax-http
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sax-http
+  template:
+    metadata:
+      labels:
+        app: sax-http
+    spec:
+      hostNetwork: false
+      containers:
+      - name: sax-http
+        image: us-docker.pkg.dev/cloud-tpu-images/inference/sax-http:v1.2.0
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8888
+        env:
+        - name: SAX_ROOT
+          value: "gs://poc-mj-474517-admin-bucket/sax-root"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sax-http-svc
+spec:
+  selector:
+    app: sax-http
+  ports:
+  - protocol: TCP
+    port: 8888
+    targetPort: 8888
+  type: ClusterIP
